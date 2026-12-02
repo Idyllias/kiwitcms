@@ -25,10 +25,6 @@ Kiwi TCMS - open source test management
    :target: https://codeclimate.com/github/kiwitcms/kiwitcms/maintainability
    :alt: Maintainability
 
-.. image:: https://tidelift.com/badges/package/pypi/kiwitcms
-    :target: https://tidelift.com/subscription/pkg/pypi-kiwitcms?utm_source=pypi-kiwitcms&utm_medium=github&utm_campaign=readme
-    :alt: Tidelift
-
 Introduction
 ------------
 
