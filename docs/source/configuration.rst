@@ -128,13 +128,6 @@ Also modify ``Dockerfile`` to include the following lines::
     The django-ses add-on is available as part of Kiwi TCMS Enterprise!
 
 
-Kerberos authentication
------------------------
-
-See
-`kiwitcms-auth-kerberos <https://github.com/kiwitcms/kiwitcms-auth-kerberos>`_.
-
-
 Anonymous read-only access
 --------------------------
 
