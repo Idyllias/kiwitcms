@@ -11,3 +11,4 @@ robotframework
 robotframework-seleniumlibrary
 selenium==4.52.0
 textdistance
+setuptools
