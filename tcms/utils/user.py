@@ -6,6 +6,7 @@
 
 from datetime import datetime
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
 
 from tcms.signals import USER_DEACTIVATED_SIGNAL
@@ -36,6 +37,19 @@ def delete_user(user):
 
     else:
         user.delete()
+
+
+def would_remove_last_superuser(users):
+    user_ids = []
+    for user in users:
+        if user.is_superuser:
+            user_ids.append(user.pk)
+
+    if not user_ids:
+        return False
+
+    superusers = get_user_model().objects.filter(is_superuser=True)
+    return not superusers.exclude(pk__in=user_ids).exists()
 
 
 def deactivate(user):

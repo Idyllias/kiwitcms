@@ -208,14 +208,8 @@ class KiwiUserAdmin(UserAdmin):
         user = User.objects.get(pk=object_id)
 
         with transaction.atomic():
-            admins = list(
-                User.objects.select_for_update()
-                .filter(is_superuser=True)
-                .order_by("pk")
-            )
-
             # check whether the last superuser is being deleted
-            if user.is_superuser and len(admins) <= 1:
+            if user_utils.would_remove_last_superuser([user]):
                 messages.add_message(
                     request,
                     messages.ERROR,
