@@ -308,6 +308,21 @@ class TestUserDeactivatePermissions(APIPermissionsTestCase):
         ):
             self.rpc_client.User.deactivate({"pk": self.user1.pk})
 
+    def test_current_user_is_excluded_from_the_selection(self):
+        user_should_have_perm(self.tester, "auth.change_user")
+
+        result = self.rpc_client.User.deactivate(
+            {"pk__in": [self.tester.pk, self.user2.pk]}
+        )
+
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["id"], self.user2.pk)
+
+        self.tester.refresh_from_db()
+        self.assertTrue(self.tester.is_active)
+        self.user2.refresh_from_db()
+        self.assertFalse(self.user2.is_active)
+
     def test_empty_query_is_rejected(self):
         with self.assertRaisesRegex(
             XmlRPCFault, "Refusing an empty query: it would delete every record"

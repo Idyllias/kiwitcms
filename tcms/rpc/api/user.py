@@ -190,6 +190,8 @@ def deactivate(query: UserQuery, rpc_context=None):
         :raises RPCException: if missing the *auth.change_user* permission
                  when updating another user or when passwords don't match.
 
+        The user issuing the request is always excluded from the selection.
+
         Specify by user ID::
 
             >>> User.deactivate({'pk': 123})
@@ -209,7 +211,7 @@ def deactivate(query: UserQuery, rpc_context=None):
     """
     request = rpc_context.request
     result = []
-    for user in get_queryset(request).filter(**query):
+    for user in get_queryset(request).filter(**query).exclude(pk=request.user.pk):
         user_utils.deactivate(user)
 
         result.append(_get_user_dict(user))

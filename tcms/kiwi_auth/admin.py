@@ -66,7 +66,7 @@ class KiwiUserAdmin(UserAdmin):
         description=_("Deactivate selected accounts"),
     )
     def deactivate_selected(self, request, queryset):
-        for user in queryset:
+        for user in queryset.exclude(pk=request.user.pk):
             user_utils.deactivate(user)
             self.message_user(
                 request,
@@ -76,7 +76,9 @@ class KiwiUserAdmin(UserAdmin):
 
     def response_change(self, request, obj):
         if "_deactivate" in request.POST:
-            self.deactivate_selected(request, [obj])
+            self.deactivate_selected(
+                request, self.get_queryset(request).filter(pk=obj.pk)
+            )
             return HttpResponseRedirect(reverse("admin:auth_user_changelist"))
 
         return super().response_change(request, obj)

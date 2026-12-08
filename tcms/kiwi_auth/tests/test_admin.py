@@ -303,6 +303,56 @@ class TestUserAdmin(LoggedInTestCase):  # pylint: disable=too-many-public-method
         self.assertEqual(HTTPStatus.OK, response.status_code)
         self.assertContains(response, _("Deactivate"))
 
+    @patch("tcms.signals.USER_DEACTIVATED_SIGNAL.send")
+    def test_deactivate_selected_excludes_current_user(self, signal_mock):
+        self.client.login(  # nosec:B106:hardcoded_password_funcarg
+            username=self.admin.username, password="admin-password"
+        )
+
+        response = self.client.post(
+            reverse("admin:auth_user_changelist"),
+            {
+                "_selected_action": [self.admin.pk, self.inactive1.pk],
+                "action": "deactivate_selected",
+                "select_across": 0,
+                "index": 0,
+            },
+            follow=True,
+        )
+
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+        self.inactive1.refresh_from_db()
+        self.assertFalse(self.inactive1.is_active)
+        self.assertContains(
+            response, _("Account '%s' was deactivated") % self.inactive1, html=True
+        )
+        self.assertNotContains(
+            response, _("Account '%s' was deactivated") % self.admin, html=True
+        )
+        self.assertEqual(signal_mock.call_count, 1)
+
+    def test_cannot_deactivate_self_via_button(self):
+        self.client.login(  # nosec:B106:hardcoded_password_funcarg
+            username=self.admin.username, password="admin-password"
+        )
+
+        response = self.client.post(
+            reverse("admin:auth_user_change", args=[self.admin.pk]),
+            {
+                "_deactivate": _("Deactivate"),
+                "is_active": "on",
+            },
+            follow=True,
+        )
+
+        self.assertEqual(HTTPStatus.OK, response.status_code)
+        self.assertNotContains(
+            response, _("Account '%s' was deactivated") % self.admin, html=True
+        )
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+
     def test_moderator_can_view_list_of_all_users(self):
         user_should_have_perm(self.moderator, "auth.view_user")
 
