@@ -498,6 +498,11 @@ msgid ""
 "Self-registration is enabled to everyone! Make sure this is intentional"
 msgstr ""
 
+#: tcms/core/views.py:110
+msgid ""
+"New accounts will be approved automatically! Make sure this is intentional"
+msgstr ""
+
 #: tcms/core/views.py:89
 #, python-brace-format
 msgid ""

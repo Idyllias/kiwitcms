@@ -180,6 +180,40 @@ class TestDashboard(LoggedInTestCase):
             "Make sure this is intentional",
         )
 
+    @test.override_settings(LANGUAGE_CODE="en")
+    def test_check_auto_approve_notice_for_superuser(self):
+        self.tester.is_superuser = True
+        self.tester.save()
+        response = self.client.get("/", follow=True)
+
+        self.assertContains(
+            response,
+            "New accounts will be approved automatically! "
+            "Make sure this is intentional",
+        )
+
+    @test.override_settings(LANGUAGE_CODE="en")
+    def test_no_auto_approve_notice_for_regular_user(self):
+        response = self.client.get("/", follow=True)
+
+        self.assertNotContains(
+            response,
+            "New accounts will be approved automatically! "
+            "Make sure this is intentional",
+        )
+
+    @test.override_settings(AUTO_APPROVE_NEW_USERS=False, LANGUAGE_CODE="en")
+    def test_no_auto_approve_notice_when_disabled(self):
+        self.tester.is_superuser = True
+        self.tester.save()
+        response = self.client.get("/", follow=True)
+
+        self.assertNotContains(
+            response,
+            "New accounts will be approved automatically! "
+            "Make sure this is intentional",
+        )
+
 
 @unittest.skipUnless(
     os.getenv("TEST_DASHBOARD_CHECK_UNAPPLIED_MIGRATIONS"),

@@ -102,6 +102,16 @@ class DashboardView(TemplateView):  # pylint: disable=missing-permission-require
                 ),
             )
 
+        if self.request.user.is_superuser and settings.AUTO_APPROVE_NEW_USERS:
+            messages.add_message(
+                self.request,
+                messages.WARNING,
+                _(
+                    "New accounts will be approved automatically! "
+                    "Make sure this is intentional"
+                ),
+            )
+
         # Check for SSL usage
         doc_url = (
             "https://kiwitcms.readthedocs.io/en/latest/"
