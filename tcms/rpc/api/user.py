@@ -4,6 +4,7 @@ from attachments.models import Attachment
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.db import transaction
 from django.forms.models import model_to_dict
 from modernrpc.exceptions import RPC_INTERNAL_ERROR, RPCException
 
@@ -210,11 +211,23 @@ def deactivate(query: UserQuery, rpc_context=None):
             >>> User.deactivate({'email__startswith': 'mia@'})
     """
     request = rpc_context.request
-    result = []
-    for user in get_queryset(request).filter(**query).exclude(pk=request.user.pk):
-        user_utils.deactivate(user)
 
-        result.append(_get_user_dict(user))
+    with transaction.atomic():
+        selected = list(
+            get_queryset(request).filter(**query).exclude(pk=request.user.pk)
+        )
+
+        if user_utils.would_remove_last_superuser(selected):
+            raise RPCException(
+                RPC_INTERNAL_ERROR,
+                "This is the last superuser, it cannot be deactivated!",
+            )
+
+        result = []
+        for user in selected:
+            user_utils.deactivate(user)
+
+            result.append(_get_user_dict(user))
 
     return result
 

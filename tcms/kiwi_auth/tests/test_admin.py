@@ -353,6 +353,58 @@ class TestUserAdmin(LoggedInTestCase):  # pylint: disable=too-many-public-method
         self.admin.refresh_from_db()
         self.assertTrue(self.admin.is_active)
 
+    def test_moderator_cannot_deactivate_last_superuser_via_action(self):
+        self.admin2.is_superuser = False
+        self.admin2.save()
+        user_should_have_perm(self.moderator, "auth.view_user")
+        user_should_have_perm(self.moderator, "auth.change_user")
+
+        self.client.login(  # nosec:B106:hardcoded_password_funcarg
+            username=self.moderator.username, password="admin-password"
+        )
+        response = self.client.post(
+            reverse("admin:auth_user_changelist"),
+            {
+                "_selected_action": [self.admin.pk],
+                "action": "deactivate_selected",
+                "select_across": 0,
+                "index": 0,
+            },
+            follow=True,
+        )
+
+        self.assertContains(
+            response, _("This is the last superuser, it cannot be deactivated!")
+        )
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+        self.assertTrue(self.admin.is_superuser)
+
+    def test_moderator_cannot_deactivate_last_superuser_via_button(self):
+        self.admin2.is_superuser = False
+        self.admin2.save()
+        user_should_have_perm(self.moderator, "auth.view_user")
+        user_should_have_perm(self.moderator, "auth.change_user")
+
+        self.client.login(  # nosec:B106:hardcoded_password_funcarg
+            username=self.moderator.username, password="admin-password"
+        )
+        response = self.client.post(
+            reverse("admin:auth_user_change", args=[self.admin.pk]),
+            {
+                "_deactivate": _("Deactivate"),
+                "is_active": "on",
+            },
+            follow=True,
+        )
+
+        self.assertContains(
+            response, _("This is the last superuser, it cannot be deactivated!")
+        )
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+        self.assertTrue(self.admin.is_superuser)
+
     def test_moderator_can_view_list_of_all_users(self):
         user_should_have_perm(self.moderator, "auth.view_user")
 

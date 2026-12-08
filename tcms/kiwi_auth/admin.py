@@ -66,13 +66,26 @@ class KiwiUserAdmin(UserAdmin):
         description=_("Deactivate selected accounts"),
     )
     def deactivate_selected(self, request, queryset):
-        for user in queryset.exclude(pk=request.user.pk):
-            user_utils.deactivate(user)
-            self.message_user(
-                request,
-                _("Account '%s' was deactivated") % user,
-                messages.SUCCESS,
-            )
+        with transaction.atomic():
+            selected = list(queryset.exclude(pk=request.user.pk))
+
+            if user_utils.would_remove_last_superuser(selected):
+                messages.add_message(
+                    request,
+                    messages.ERROR,
+                    _("This is the last superuser, it cannot be deactivated!"),
+                )
+                return HttpResponseRedirect(reverse("admin:auth_user_changelist"))
+
+            for user in selected:
+                user_utils.deactivate(user)
+                self.message_user(
+                    request,
+                    _("Account '%s' was deactivated") % user,
+                    messages.SUCCESS,
+                )
+
+        return None
 
     def response_change(self, request, obj):
         if "_deactivate" in request.POST:

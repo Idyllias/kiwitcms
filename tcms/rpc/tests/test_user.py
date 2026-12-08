@@ -2,6 +2,7 @@
 # pylint: disable=attribute-defined-outside-init, invalid-name, objects-update-used
 
 
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.test import TestCase
 from modernrpc.exceptions import RPC_INTERNAL_ERROR
@@ -307,6 +308,22 @@ class TestUserDeactivatePermissions(APIPermissionsTestCase):
             XmlRPCFault, 'Authentication failed when calling "User.deactivate"'
         ):
             self.rpc_client.User.deactivate({"pk": self.user1.pk})
+
+    def test_last_superuser_cannot_be_deactivated(self):
+        user_should_have_perm(self.tester, "auth.change_user")
+
+        get_user_model().objects.filter(is_superuser=True).update(is_superuser=False)
+        superuser = UserFactory(is_superuser=True)
+
+        with self.assertRaisesRegex(
+            XmlRPCFault, "This is the last superuser, it cannot be deactivated!"
+        ):
+            self.rpc_client.User.deactivate({"pk__in": [superuser.pk, self.user2.pk]})
+
+        superuser.refresh_from_db()
+        self.assertTrue(superuser.is_active)
+        self.user2.refresh_from_db()
+        self.assertTrue(self.user2.is_active)
 
     def test_current_user_is_excluded_from_the_selection(self):
         user_should_have_perm(self.tester, "auth.change_user")
