@@ -16,7 +16,7 @@ django-simple-history==3.13.0
 django-tree-queries==0.30.1
 jira==3.10.5
 Markdown==3.11.4
-PyGithub==2.10.0
+PyGithub==2.11.0
 Pygments==2.21.0
 python-gitlab==9.0.1
 python-redmine==2.5.0
