@@ -45,6 +45,11 @@ class TestDashboard(LoggedInTestCase):
             admin_url=reverse("admin:sites_site_change", args=[settings.SITE_ID]),
         )
 
+    def tearDown(self):
+        self.tester.is_superuser = False
+        self.tester.save()
+        super().tearDown()
+
     def test_when_not_logged_in_redirects_to_login(self):
         self.client.logout()
         response = self.client.get(reverse("core-views-index"))
@@ -140,6 +145,40 @@ class TestDashboard(LoggedInTestCase):
 
             self.assertContains(response, "Kiwi TCMS - Dashboard")
             self.assertContains(response, "Your SECRET_KEY setting is unsecure.")
+
+    @test.override_settings(LANGUAGE_CODE="en")
+    def test_check_registration_enabled_notice_for_superuser(self):
+        self.tester.is_superuser = True
+        self.tester.save()
+        response = self.client.get("/", follow=True)
+
+        self.assertContains(
+            response,
+            "Self-registration is enabled to everyone! "
+            "Make sure this is intentional",
+        )
+
+    @test.override_settings(LANGUAGE_CODE="en")
+    def test_no_registration_notice_for_regular_user(self):
+        response = self.client.get("/", follow=True)
+
+        self.assertNotContains(
+            response,
+            "Self-registration is enabled to everyone! "
+            "Make sure this is intentional",
+        )
+
+    @test.override_settings(REGISTRATION_ENABLED=False, LANGUAGE_CODE="en")
+    def test_no_registration_notice_when_disabled(self):
+        self.tester.is_superuser = True
+        self.tester.save()
+        response = self.client.get("/", follow=True)
+
+        self.assertNotContains(
+            response,
+            "Self-registration is enabled to everyone! "
+            "Make sure this is intentional",
+        )
 
 
 @unittest.skipUnless(
