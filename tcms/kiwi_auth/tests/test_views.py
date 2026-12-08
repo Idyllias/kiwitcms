@@ -2,6 +2,7 @@
 # pylint: disable=invalid-name
 
 import datetime
+from http import HTTPStatus
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -16,7 +17,7 @@ from mock import patch
 from tcms import signals
 from tcms.kiwi_auth import forms
 from tcms.kiwi_auth.models import UserActivationKey
-from tcms.tests import deny_certain_email_addresses
+from tcms.tests import deny_certain_email_addresses, user_should_have_perm
 from tcms.tests.factories import UserFactory
 
 from . import __FOR_TESTING__
@@ -375,6 +376,108 @@ class TestConfirm(TestCase):
         self.assertTrue(user.is_active)
         activate_key_deleted = not UserActivationKey.objects.filter(user=user).exists()
         self.assertTrue(activate_key_deleted)
+
+
+class TestResetUserEmail(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = UserFactory()
+        cls.other_user = UserFactory()
+        cls.superuser = UserFactory(is_superuser=True)
+
+        for user in (cls.user, cls.superuser):
+            user.set_password("password")
+            user.save()
+
+    def setUp(self):
+        user_should_have_perm(self.user, "auth.change_user")
+
+    def test_user_can_reset_own_email(self):
+        self.client.login(  # nosec:B106:hardcoded_password_funcarg
+            username=self.user.username, password="password"
+        )
+        url = reverse("reset-user-email", args=[self.user.pk])
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertEqual(response.context["target_user"], self.user)
+
+        response = self.client.post(
+            url,
+            {"email_1": "new-self@example.com", "email_2": "new-self@example.com"},
+        )
+        self.assertEqual(response.status_code, HTTPStatus.FOUND)
+        self.assertEqual(response.url, reverse("tcms-logout"))
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "new-self@example.com")
+        self.assertFalse(self.user.is_active)
+        self.assertTrue(UserActivationKey.objects.filter(user=self.user).exists())
+
+    def test_user_cannot_reset_another_users_email(self):
+        self.client.login(  # nosec:B106:hardcoded_password_funcarg
+            username=self.user.username, password="password"
+        )
+        url = reverse("reset-user-email", args=[self.other_user.pk])
+        original_email = self.other_user.email
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
+
+        response = self.client.post(
+            url,
+            {"email_1": "attacker@example.com", "email_2": "attacker@example.com"},
+        )
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
+
+        self.other_user.refresh_from_db()
+        self.assertEqual(self.other_user.email, original_email)
+
+    def test_user_cannot_reset_superuser_email(self):
+        self.client.login(  # nosec:B106:hardcoded_password_funcarg
+            username=self.user.username, password="password"
+        )
+        url = reverse("reset-user-email", args=[self.superuser.pk])
+        original_email = self.superuser.email
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
+
+        response = self.client.post(
+            url,
+            {"email_1": "attacker@example.com", "email_2": "attacker@example.com"},
+        )
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
+
+        self.superuser.refresh_from_db()
+        self.assertEqual(self.superuser.email, original_email)
+        self.assertTrue(self.superuser.is_active)
+
+    def test_superuser_can_reset_another_users_email(self):
+        self.client.login(  # nosec:B106:hardcoded_password_funcarg
+            username=self.superuser.username, password="password"
+        )
+        url = reverse("reset-user-email", args=[self.other_user.pk])
+
+        response = self.client.post(
+            url,
+            {"email_1": "new-other@example.com", "email_2": "new-other@example.com"},
+        )
+        self.assertEqual(response.status_code, HTTPStatus.FOUND)
+
+        self.other_user.refresh_from_db()
+        self.assertEqual(self.other_user.email, "new-other@example.com")
+        self.assertFalse(self.other_user.is_active)
+        self.assertTrue(UserActivationKey.objects.filter(user=self.other_user).exists())
+
+    def test_unknown_user_returns_404(self):
+        self.client.login(  # nosec:B106:hardcoded_password_funcarg
+            username=self.user.username, password="password"
+        )
+        response = self.client.get(
+            reverse("reset-user-email", args=[self.other_user.pk + 999])
+        )
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
 
 
 class TestLoginViewWithCustomTemplate(TestCase):

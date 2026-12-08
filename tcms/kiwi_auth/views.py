@@ -222,11 +222,12 @@ class ResetUserEmail(FormView):  # pylint: disable=missing-permission-required
     target_user = None
 
     def init_user(self, request, pk):
-        self.target_user = request.user
+        target = get_object_or_404(User, pk=pk)
 
-        # admins can reset emails for others
-        if request.user.has_perm("auth.change_user"):
-            self.target_user = User.objects.get(pk=pk)
+        if target.pk != request.user.pk and not request.user.is_superuser:
+            raise PermissionDenied
+
+        self.target_user = target
 
     def get(self, request, *args, **kwargs):
         self.init_user(request, kwargs["pk"])
@@ -245,7 +246,7 @@ class ResetUserEmail(FormView):  # pylint: disable=missing-permission-required
         # in case they somehow managed to spoof the form submission
         if (
             self.target_user.pk != self.request.user.pk
-            and not self.request.user.has_perm("auth.change_user")
+            and not self.request.user.is_superuser
         ):
             raise PermissionDenied
 
