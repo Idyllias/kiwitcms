@@ -120,7 +120,7 @@ class KiwiTCMSHandlerMixin:
             return
 
         # an empty query matches, and so would delete, every record
-        if ".remove" in method_name:
+        if ".remove" in method_name or ".deactivate" in method_name:
             values = list(args or ())
             values.extend((kwargs or {}).values())
 

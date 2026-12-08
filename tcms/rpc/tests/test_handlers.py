@@ -307,6 +307,20 @@ class TestInspectRPCArgs(TestCase):
         ):
             KiwiTCMSHandlerMixin.inspect_rpc_args(method_name, args, kwargs)
 
+    @parameterized.expand(
+        [
+            ("User.deactivate", [{}], None),
+            ("User.deactivate", [], {"query": {}}),
+        ]
+    )
+    def test_rejects_empty_query_for_deactivate_methods(
+        self, method_name, args, kwargs
+    ):
+        with self.assertRaisesRegex(
+            RPCInvalidRequest, "Refusing an empty query: it would delete every record"
+        ):
+            KiwiTCMSHandlerMixin.inspect_rpc_args(method_name, args, kwargs)
+
     def test_allows_non_empty_query_for_remove_methods(self):
         self.assertIsNone(
             KiwiTCMSHandlerMixin.inspect_rpc_args("TestRun.remove", [{"pk": 1}])
@@ -314,6 +328,16 @@ class TestInspectRPCArgs(TestCase):
         self.assertIsNone(
             KiwiTCMSHandlerMixin.inspect_rpc_args(
                 "TestRun.remove", kwargs={"query": {"pk": 1}}
+            )
+        )
+
+    def test_allows_non_empty_query_for_deactivate_methods(self):
+        self.assertIsNone(
+            KiwiTCMSHandlerMixin.inspect_rpc_args("User.deactivate", [{"pk": 1}])
+        )
+        self.assertIsNone(
+            KiwiTCMSHandlerMixin.inspect_rpc_args(
+                "User.deactivate", kwargs={"query": {"pk": 1}}
             )
         )
 
