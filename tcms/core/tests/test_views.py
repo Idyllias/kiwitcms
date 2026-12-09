@@ -180,7 +180,7 @@ class TestDashboard(LoggedInTestCase):
             "Make sure this is intentional",
         )
 
-    @test.override_settings(LANGUAGE_CODE="en")
+    @test.override_settings(AUTO_APPROVE_NEW_USERS=True, LANGUAGE_CODE="en")
     def test_check_auto_approve_notice_for_superuser(self):
         self.tester.is_superuser = True
         self.tester.save()

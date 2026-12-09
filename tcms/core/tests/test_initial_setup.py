@@ -38,7 +38,10 @@ class TestInitialSetupCommand(TestCase):
             output,
         )
 
-    @override_settings(SECRET_KEY=uuid4().hex)
+    @override_settings(
+        SECRET_KEY=uuid4().hex,
+        AUTO_APPROVE_NEW_USERS=True,
+    )
     def test_warns_when_new_users_are_auto_approved(self):
         out = StringIO()
         with (

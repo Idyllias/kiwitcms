@@ -148,7 +148,10 @@ class TestRegistration(TestCase):
         self.assertTrue(signal_mock.called)
         self.assertEqual(1, signal_mock.call_count)
 
-    @override_settings(ADMINS=[("Test Admin", "admin@kiwitcms.org")])
+    @override_settings(
+        AUTO_APPROVE_NEW_USERS=True,
+        ADMINS=[("Test Admin", "admin@kiwitcms.org")],
+    )
     @patch("tcms.core.utils.mailto.send_mail")
     def test_signal_handler_notifies_admins(self, send_mail):
         # connect the handler b/c it is not connected by default
@@ -184,6 +187,7 @@ Go to %(user_url)s to activate the account!""") % values
         finally:
             signals.USER_REGISTERED_SIGNAL.disconnect(signals.notify_admins)
 
+    @override_settings(AUTO_APPROVE_NEW_USERS=True)
     @patch("tcms.core.utils.mailto.send_mail")
     def test_register_user_by_email_confirmation(self, send_mail):
         response, user = self.assert_user_registration("new-tester", follow=True)

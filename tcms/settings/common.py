@@ -93,7 +93,7 @@ DEFAULT_GROUPS = ["Tester"]
 # When set to False site administrators will have to manually approve
 # new users. You can combine this with tcms.signals.notify_admins() signal
 # handler!
-AUTO_APPROVE_NEW_USERS = True
+AUTO_APPROVE_NEW_USERS = False
 
 # Password validation rules, see
 # https://docs.djangoproject.com/en/6.1/topics/auth/passwords/#enabling-password-validation
