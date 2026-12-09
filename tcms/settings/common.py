@@ -12,12 +12,9 @@ from django.utils.translation import gettext_lazy as _
 import tcms
 from tcms.utils.secrets import get_secret
 
-# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-# ~~ You must override the following settings in product.py
-
-
-# Set to False for production
-DEBUG = True
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# ~~ You MUST override the following settings in local_settings.py or
+# ~~ via tcms_settings_dir/
 
 
 # Make this unique, and don't share it with anybody.
@@ -47,11 +44,6 @@ if DATABASES["default"]["ENGINE"].find("mysql") > -1:
     )
 
 
-# New setting since Django 3.2, used internally
-# DO NOT CHANGE
-DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
-
-
 # Administrators error report email settings
 ADMINS = [
     # ('Your Name', 'your_email@example.com'),
@@ -61,14 +53,9 @@ ADMINS = [
 # Email settings
 # DEFAULT_FROM_EMAIL must be defined if you want Kiwi TCMS to send emails.
 # You also need to configure the email backend. For more information see:
-# https://docs.djangoproject.com/en/3.0/topics/email/
+# https://docs.djangoproject.com/en/6.1/topics/email/
 # SERVER_EMAIL is used by the logging backend to send exceptions to ADMINS
 SERVER_EMAIL = DEFAULT_FROM_EMAIL = "kiwi@example.com"
-EMAIL_SUBJECT_PREFIX = "[Kiwi-TCMS] "
-
-# functions which can perform custom email address validation on the registration page
-# see tcms/kiwi_auth/tests/test_views.py::TestRegistration.test_custom_email_validators
-EMAIL_VALIDATORS = ()
 
 #  SMTP specific settings
 #  EMAIL_HOST = 'smtp.example.com'
@@ -80,20 +67,27 @@ EMAIL_VALIDATORS = ()
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # ~~ You may want to override the following settings as well
 
-
-# Hosts/domain names that are valid for this site; required if DEBUG is False
-# See https://docs.djangoproject.com/en/1.11/ref/settings/#allowed-hosts
-ALLOWED_HOSTS = ["*"]
-
-
-# default group in which new users will be created
-DEFAULT_GROUPS = ["Tester"]
+# Set to False if you want to enforce account creation by admins.
+REGISTRATION_ENABLED = (
+    os.environ.get("KIWI_REGISTRATION_ENABLED", "True").lower() == "true"
+)
 
 
 # When set to False site administrators will have to manually approve
 # new users. You can combine this with tcms.signals.notify_admins() signal
 # handler!
 AUTO_APPROVE_NEW_USERS = False
+
+
+# Hosts/domain names that are valid for this site; required if DEBUG is False
+# See https://docs.djangoproject.com/en/1.11/ref/settings/#allowed-hosts
+ALLOWED_HOSTS = ["*"]
+
+# default group in which new users will be created
+DEFAULT_GROUPS = ["Tester"]
+
+# overriden to False in product.py
+DEBUG = True
 
 # Password validation rules, see
 # https://docs.djangoproject.com/en/6.1/topics/auth/passwords/#enabling-password-validation
@@ -155,10 +149,13 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-# Set to False if you want to enforce account creation by admins.
-REGISTRATION_ENABLED = (
-    os.environ.get("KIWI_REGISTRATION_ENABLED", "True").lower() == "true"
-)
+
+EMAIL_SUBJECT_PREFIX = "[Kiwi-TCMS] "
+
+
+# functions which can perform custom email address validation on the registration page
+# see tcms/kiwi_auth/tests/test_views.py::TestRegistration.test_custom_email_validators
+EMAIL_VALIDATORS = ()
 
 
 # By default a simple CAPTCHA challenge is enabled in registration page
@@ -285,6 +282,9 @@ ANONYMOUS_ANALYTICS = "runserver" not in sys.argv and "test" not in sys.argv
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # ~~ DANGER: Don't change the settings below!
+
+# New setting since Django 3.2, used internally. DO NOT CHANGE
+DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 
 SITE_ID = 1
 

@@ -4,7 +4,12 @@ Kiwi TCMS configuration settings
 ================================
 
 All sensible settings are defined in ``tcms/settings/common.py``. You will have
-to update some of them for your particular production environment.
+to update some of them for your particular production environment,
+see :ref:`customization`!
+
+
+.. literalinclude:: ../../tcms/settings/common.py
+   :language: python
 
 .. note::
 
@@ -15,9 +20,6 @@ to update some of them for your particular production environment.
 
     Additional information how to override Kiwi TCMS behavior can be found at
     `<http://kiwitcms.org/blog/tags/customization/>`_!
-
-.. literalinclude:: ../../tcms/settings/common.py
-   :language: python
 
 
 Augmenting behavior with signal handlers
