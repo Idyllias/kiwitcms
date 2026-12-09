@@ -1,6 +1,80 @@
 Change Log
 ==========
 
+Kiwi TCMS 17.4 (2026-12-10)
+---------------------------
+
+.. important::
+
+    This is a minor version release which includes security related updates,
+    improvements, API changes and internal refactoring.
+
+
+Security
+~~~~~~~~
+
+- Update Django from 6.1.3 to 6.1.4
+- Update python-gitlab from 8.6.0 to 9.0.1
+- Abort ``initial_setup`` when ``settings.SECRET_KEY`` has a weak value
+- ``initial_setup`` will warn when ``settings.REGISTRATION_ENABLED`` or
+  ``settings.AUTO_APPROVE_NEW_USERS`` are ``True``. Fixes
+  `GHSA-88x5-8vgr-r3p3 <https://github.com/kiwitcms/kiwitcms/security/advisories/GHSA-88x5-8vgr-r3p3>`_
+- Only super-user can reset email addresses for other users. Fixes
+  `GHSA-jrh7-8rq5-68g6 <https://github.com/kiwitcms/kiwitcms/security/advisories/GHSA-jrh7-8rq5-68g6>`_
+- Use normalized ``$uri`` in NGINX rate-limiting map. Fixes
+  `GHSA-74rv-7vg9-gc87 <https://github.com/kiwitcms/kiwitcms/security/advisories/GHSA-74rv-7vg9-gc87>`_
+- Strenghten user deactivation functionality. Fixes
+  `GHSA-pp73-rf9p-xw9j <https://github.com/kiwitcms/kiwitcms/security/advisories/GHSA-pp73-rf9p-xw9j>`_
+
+
+Improvements
+~~~~~~~~~~~~
+
+- Update django-tree-queries from 0.29.0 to 0.30.1
+- Update Markdown from 3.11.3 to 3.11.4
+- Update PyGithub from 2.10.0 to 2.11.0
+- Update node_modules/linebreak from 2.0.0 to 2.1.0
+- Update node_modules/pdfmake from 0.3.15 to 0.3.16
+- Visually alert super-user when ``settings.REGISTRATION_ENABLED`` is ``True``
+- Visually alert super-user when ``settings.AUTO_APROVE_NEW_USERS`` is ``True``
+- Clarify settings documentation
+
+
+API
+~~~
+
+- Treat empty query argument to ``*.deactivate`` API methods as invalid request
+- Explicitly add ``api_password`` and ``apipassword`` to restricted API lookup
+  fields
+- Method ``User.deactivate()`` now excludes the current user
+- Method ``User.deactivate()`` now raises an error instead of deactivating the
+  last super-user
+
+
+Settings
+~~~~~~~~
+
+- Change ``AUTO_APPROVE_NEW_USERS`` to ``False``. New accounts must now be
+  approved by an administrator unless this setting is overridden
+
+
+Refactoring and testing
+~~~~~~~~~~~~~~~~~~~~~~~
+
+- Update locust from 2.47.0 to 2.48.0
+- Update pylint from 4.1.4 to 4.1.5
+- Update node_modules/cross-spawn from 7.0.6 to 7.1.2
+- Update node_modules/eslint from 10.15.0 to 10.16.0
+- Update node_modules/@eslint/config-array from 0.23.6 to 0.23.7
+- Update node_modules/ignore from 7.0.13 to 7.0.17
+- Update node_modules/minimatch from 10.2.6 to 11.0.10
+- Update node_modules/terser from 5.51.2 to 5.51.4
+- Update node_modules/typescript-eslint from 8.72.0 to 8.74.0
+- Add setuptools to devel requirements
+- Name the XML-RPC URL so it can be resolved with ``reverse()``
+
+
+
 Kiwi TCMS 17.3 (24 Nov 2026)
 ----------------------------
 
