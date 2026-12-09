@@ -111,6 +111,13 @@ The above command will create two containers:
 Initial configuration of running container
 ------------------------------------------
 
+.. important::
+
+    A Kiwi TCMS container comes with lots of :ref:`built-in settings <configuration>`,
+    so that it is immediately usable! Before running an instance in production please
+    make sure that you familiarize yourself with those settings and change their defaults
+    if necessary!
+
 You need to use the following command line tool to perform interactive initial
 configuration of a new Kiwi TCMS installation **before** accessing the
 application via a browser::
@@ -285,8 +292,8 @@ HTTP (80) requests to HTTPS (443)!
 Customization
 -------------
 
-You can override any default settings provided by ``tcms/settings/product.py``
-by editing ``docker-compose.yml``:
+You can override any default settings provided by
+``tcms/settings/common.py|product.py`` by editing ``docker-compose.yml``:
 
 * Mount the host file ``local_settings.py`` inside the running container under
   ``../tcms/settings/``::
