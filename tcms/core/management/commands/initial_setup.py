@@ -38,18 +38,26 @@ class Command(BaseCommand):
                 format_html(
                     _(
                         "Your SECRET_KEY setting is unsecure. "
-                        'See <a href="{doc_url}">documentation</a> and change it immediately'
+                        'See <a href="{doc_url}">documentation</a> and change it immediately. '
+                        'Advisory: <a href="{sa_url}">{sa_id}</a>'
                     ),
                     doc_url="https://kiwitcms.readthedocs.io/en/latest/installing_docker.html#customization",
+                    sa_url="https://github.com/kiwitcms/kiwitcms/security/advisories/GHSA-m9h5-c637-cpcg",
+                    sa_id="GHSA-m9h5-c637-cpcg",
                 )
             ) from None
 
         if settings.REGISTRATION_ENABLED:
             self.stdout.write(
                 self.style.WARNING(
-                    _(
-                        "Self-registration is enabled to everyone! "
-                        "Make sure this is intentional"
+                    format_html(
+                        _(
+                            "Self-registration is enabled to everyone! "
+                            "Make sure this is intentional. "
+                            'Advisory: <a href="{sa_url}">{sa_id}</a>'
+                        ),
+                        sa_url="https://github.com/kiwitcms/kiwitcms/security/advisories/GHSA-88x5-8vgr-r3p3",
+                        sa_id="GHSA-88x5-8vgr-r3p3",
                     )
                 )
             )
@@ -57,9 +65,14 @@ class Command(BaseCommand):
         if settings.AUTO_APPROVE_NEW_USERS:
             self.stdout.write(
                 self.style.WARNING(
-                    _(
-                        "New accounts will be approved automatically! "
-                        "Make sure this is intentional"
+                    format_html(
+                        _(
+                            "New accounts will be approved automatically! "
+                            "Make sure this is intentional. "
+                            'Advisory: <a href="{sa_url}">{sa_id}</a>'
+                        ),
+                        sa_url="https://github.com/kiwitcms/kiwitcms/security/advisories/GHSA-88x5-8vgr-r3p3",
+                        sa_id="GHSA-88x5-8vgr-r3p3",
                     )
                 )
             )

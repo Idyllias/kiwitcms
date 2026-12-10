@@ -493,17 +493,28 @@ msgid ""
 "href=\"{doc_url}\">documentation</a>"
 msgstr ""
 
-#: tcms/core/views.py:100
+#: tcms/core/management/commands/initial_setup.py:40 tcms/core/views.py:88
+#, python-brace-format
 msgid ""
-"Self-registration is enabled to everyone! Make sure this is intentional"
+"Your SECRET_KEY setting is unsecure. See <a href=\"{doc_url}\">documentation</a> "
+"and change it immediately. Advisory: <a href=\"{sa_url}\">{sa_id}</a>"
 msgstr ""
 
-#: tcms/core/views.py:110
+#: tcms/core/management/commands/initial_setup.py:55 tcms/core/views.py:104
+#, python-brace-format
 msgid ""
-"New accounts will be approved automatically! Make sure this is intentional"
+"Self-registration is enabled to everyone! Make sure this is intentional. "
+"Advisory: <a href=\"{sa_url}\">{sa_id}</a>"
 msgstr ""
 
-#: tcms/core/views.py:89
+#: tcms/core/management/commands/initial_setup.py:70 tcms/core/views.py:119
+#, python-brace-format
+msgid ""
+"New accounts will be approved automatically! Make sure this is intentional. "
+"Advisory: <a href=\"{sa_url}\">{sa_id}</a>"
+msgstr ""
+
+#: tcms/core/views.py:139
 #, python-brace-format
 msgid ""
 "You are not using a secure connection. See <a href=\"{doc_url}"
