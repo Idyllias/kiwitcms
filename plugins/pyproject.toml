@@ -1,0 +1,26 @@
+# Lumin8 overlays for Kiwi TCMS. Every package here is named lumin8_* and is
+# wired in by plugins/tcms_settings_dir/lumin8_*.py (copied into the runtime
+# tcms_settings_dir package by the image); nothing under tcms/ is changed.
+#
+#   development:  uv pip install -e plugins   (or: pip install -e plugins)
+#   image:        see plugins/lumin8_kiwitcms.Dockerfile
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lumin8-plugins"
+version = "0.1.0"
+description = "Lumin8 overlays for Kiwi TCMS"
+requires-python = ">=3.12"
+dependencies = [
+    # lumin8_storage: Azure Blob Storage for uploads
+    "azure-storage-blob==12.31.1",
+    "azure-identity==1.27.1",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["lumin8_*"]
+# tests are not shipped in the image
+exclude = ["*.tests", "*.tests.*"]

@@ -54,6 +54,8 @@ setup(
         exclude=[
             "docs*",
             "kiwi_lint*",
+            "plugins*",
+            "specs*",
             "tests",
             "tcms.settings.test",
         ]
