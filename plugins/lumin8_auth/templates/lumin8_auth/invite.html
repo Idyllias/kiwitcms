@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% trans "Invite someone" %}{% endblock %}
+
+{% block contents %}
+<div class="container-fluid container-cards-pf">
+  <h1>{% trans "Invite someone" %}</h1>
+  <form class="form-horizontal" method="POST" action="{% url 'lumin8-auth-invite' %}">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="form-group">
+      <label class="col-sm-2 control-label" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+      <div class="col-sm-6">
+        <input type="text" class="form-control" id="{{ form.email.id_for_label }}" name="email" value="{{ form.email.value|default:'' }}"
+               autocomplete="off" data-lumin8-directory-search="{% url 'lumin8-auth-directory-search' %}">
+        {{ form.email.errors }}
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="col-sm-2 control-label" for="{{ form.display_name.id_for_label }}">{{ form.display_name.label }}</label>
+      <div class="col-sm-6">{{ form.display_name }}{{ form.display_name.errors }}</div>
+    </div>
+    <div class="form-group">
+      <label class="col-sm-2 control-label" for="{{ form.groups.id_for_label }}">{{ form.groups.label }}</label>
+      <div class="col-sm-6">{{ form.groups }}{{ form.groups.errors }}</div>
+    </div>
+    <div class="form-group">
+      <label class="col-sm-2 control-label" for="{{ form.existing_user.id_for_label }}">{{ form.existing_user.label }}</label>
+      <div class="col-sm-6">{{ form.existing_user }}{{ form.existing_user.errors }}</div>
+    </div>
+    <div class="form-group"><div class="col-sm-offset-2 col-sm-6">
+      <button type="submit" class="btn btn-primary">{% trans "Send invitation" %}</button>
+      <a class="btn btn-default" href="{% url 'lumin8-auth-access' %}">{% trans "Cancel" %}</a>
+    </div></div>
+  </form>
+</div>
+<script type="module" src="{% static 'lumin8_auth/js/access.js' %}"></script>
+{% endblock %}

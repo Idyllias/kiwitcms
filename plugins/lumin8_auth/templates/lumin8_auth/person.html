@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{{ person.username }}{% endblock %}
+
+{% block contents %}
+<div class="container-fluid container-cards-pf">
+  <h1>{{ person.username }}</h1>
+  <p>{{ person.email }} — {% if person.is_active %}{% trans "Active" %}{% else %}{% trans "Removed" %}{% endif %}
+     {% if not link %}({% trans "not linked" %}){% endif %}</p>
+  <form class="form-horizontal" method="POST" action="{% url 'lumin8-auth-person' person.pk %}">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="form-group">
+      <label class="col-sm-2 control-label" for="{{ form.groups.id_for_label }}">{{ form.groups.label }}</label>
+      <div class="col-sm-6">{{ form.groups }}</div>
+    </div>
+    <div class="form-group"><div class="col-sm-offset-2 col-sm-6">
+      <button type="submit" name="action" value="save" class="btn btn-primary">{% trans "Save groups" %}</button>
+      {% if person.is_active %}
+      <button type="submit" name="action" value="remove" class="btn btn-danger">{% trans "Remove access" %}</button>
+      {% else %}
+      <button type="submit" name="action" value="restore" class="btn btn-default">{% trans "Restore access" %}</button>
+      {% endif %}
+      <a class="btn btn-default" href="{% url 'lumin8-auth-access' %}">{% trans "Back" %}</a>
+    </div></div>
+  </form>
+</div>
+{% endblock %}

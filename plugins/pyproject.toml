@@ -17,10 +17,20 @@ dependencies = [
     # lumin8_storage: Azure Blob Storage for uploads
     "azure-storage-blob==12.31.1",
     "azure-identity==1.27.1",
+    # lumin8_auth: Microsoft Graph calls
+    "requests>=2.32,<3",
 ]
+
+# lumin8_auth adds its URLs (^lumin8_auth/) and its menu item through Kiwi's
+# plugin entry point (tcms/settings/common.py, tcms/urls.py)
+[project.entry-points."kiwitcms.plugins"]
+lumin8_auth = "lumin8_auth"
 
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["lumin8_*"]
 # tests are not shipped in the image
 exclude = ["*.tests", "*.tests.*"]
+
+[tool.setuptools.package-data]
+lumin8_auth = ["templates/**/*", "static/**/*"]

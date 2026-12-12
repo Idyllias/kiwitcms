@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Sign-in not available" %}{% endblock %}
+
+{% block contents %}
+<div class="container-fluid container-cards-pf">
+  <div class="blank-slate-pf">
+    <div class="blank-slate-pf-icon">
+      <span class="pficon pficon-warning-triangle-o"></span>
+    </div>
+    <h1>{% trans "Sign-in is not available. Please try again later." %}</h1>
+  </div>
+</div>
+{% endblock %}
