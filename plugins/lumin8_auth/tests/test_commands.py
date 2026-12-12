@@ -7,7 +7,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 
 from lumin8_auth import conf
-from lumin8_auth.tests.fakes import FakeGraphClient, AuthTestMixin
+from lumin8_auth.tests.fakes import AuthTestMixin, FakeGraphClient
 
 
 class CheckAuthTests(AuthTestMixin, TestCase):

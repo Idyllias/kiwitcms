@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from lumin8_auth import graph, services
 from lumin8_auth.models import Invitation
-from lumin8_auth.tests.fakes import FakeGraphClient, AuthTestMixin
+from lumin8_auth.tests.fakes import AuthTestMixin, FakeGraphClient
 
 User = get_user_model()
 

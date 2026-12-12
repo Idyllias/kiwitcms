@@ -9,7 +9,7 @@ from django.test import TestCase
 
 from lumin8_auth import graph, services
 from lumin8_auth.models import Invitation
-from lumin8_auth.tests.fakes import FakeGraphClient, AuthTestMixin
+from lumin8_auth.tests.fakes import AuthTestMixin, FakeGraphClient
 
 
 def run(*args, **kw):
@@ -99,6 +99,7 @@ class BulkTests(AuthTestMixin, TestCase):
 
     def test_missing_config_is_exit_2(self):
         from django.test import override_settings
+
         from lumin8_auth import conf
 
         with override_settings(LUMIN8_AUTH=conf.load({}, True)):

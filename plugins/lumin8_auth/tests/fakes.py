@@ -13,10 +13,7 @@ from django.utils import timezone
 
 from lumin8_auth import graph, probe, services
 from lumin8_auth.graph import DirectoryPerson
-from lumin8_auth.models import (
-    DirectoryLink,
-    Invitation,
-)
+from lumin8_auth.models import DirectoryLink, Invitation
 
 TENANT = "11111111-1111-1111-1111-111111111111"
 User = get_user_model()
