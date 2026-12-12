@@ -74,6 +74,8 @@ jobs:
         make pylint
 
   similar_strings:
+    # fork: the findings are all in upstream tcms/ strings, which we do not edit
+    continue-on-error: true
     runs-on: ubuntu-26.04
     strategy:
       matrix:
