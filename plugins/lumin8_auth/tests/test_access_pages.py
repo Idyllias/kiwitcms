@@ -8,7 +8,7 @@ from django.test import Client, TestCase, override_settings
 
 from lumin8_auth import conf, graph, services
 from lumin8_auth.models import AccessRecord, Invitation
-from lumin8_auth.tests.fakes import FakeGraphClient, AuthTestMixin, principal_headers
+from lumin8_auth.tests.fakes import AuthTestMixin, FakeGraphClient, principal_headers
 
 User = get_user_model()
 PAGES = [
