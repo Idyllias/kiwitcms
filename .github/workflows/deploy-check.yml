@@ -1,0 +1,144 @@
+name: deploy-check
+
+# Runs the parts of the deploy that can be tried without changing anything, on every
+# pull request that could change what gets deployed, so a broken deploy is found
+# before the merge and not after it:
+#   1. the overlay image builds, and the overlays import and their settings glue is
+#      in place;
+#   2. the job can log in to Infisical with GitHub OIDC and read every key the real
+#      deploy reads (the same steps as deploy-aca.yml; nothing is printed).
+# It does NOT log in to Azure or touch the Container App: the Azure trust is bound to
+# the `production` environment, which a pull request must not use.
+
+on:
+  pull_request:
+    paths:
+      - "plugins/**"
+      - ".github/workflows/deploy-aca.yml"
+      - ".github/workflows/deploy-check.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  id-token: write # OIDC token for Infisical
+
+env:
+  IMAGE: kiwitcms-lumin8:check
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Build the overlay image (no push)
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: plugins/lumin8_kiwitcms.Dockerfile
+          load: true
+          push: false
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Overlays import and settings glue is installed
+        run: |
+          docker run --rm --entrypoint /venv/bin/python "$IMAGE" - <<'PY'
+          import importlib
+          import importlib.util
+
+          for name in ("lumin8_auth", "lumin8_azure_storage", "lumin8_storage", "lumin8_db",
+                       "lumin8_db.postgresql.base"):
+              try:
+                  importlib.import_module(name)
+              except ModuleNotFoundError as err:
+                  if err.name != name.split(".")[0]:
+                      raise
+                  print("not in this build, skipped:", name)
+          for glue in ("lumin8_auth", "lumin8_azure_storage", "lumin8_db"):
+              spec = importlib.util.find_spec("tcms_settings_dir." + glue)
+              assert spec, "settings glue missing: " + glue
+          print("overlays ok")
+          PY
+
+  config:
+    # Same login and reads as the deploy. The environment only gives the job an OIDC
+    # subject the Infisical identity accepts (any environment); it has no secrets and
+    # no Azure access.
+    runs-on: ubuntu-latest
+    environment: deploy-check
+    steps:
+      - name: Load shared Azure config from Infisical
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        with:
+          method: oidc
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: office-tools
+          env-slug: prod
+          secret-path: /shared/az
+          domain: https://infisical.lumin8.tech
+
+      - name: Load deploy identity from Infisical
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        with:
+          method: oidc
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: office-tools
+          env-slug: prod
+          secret-path: /apps/tcms
+          secret-name: AZURE_CLIENT_ID
+          domain: https://infisical.lumin8.tech
+
+      - name: Load app name from Infisical
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        with:
+          method: oidc
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: office-tools
+          env-slug: prod
+          secret-path: /apps/tcms
+          secret-name: ACA_APP_NAME
+          domain: https://infisical.lumin8.tech
+
+      - name: Every key the deploy needs is present
+        run: |
+          missing=0
+          for k in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID ACR_NAME ACA_RESOURCE_GROUP ACA_APP_NAME; do
+            if [ -z "${!k:-}" ]; then echo "::error::$k is not set"; missing=1; fi
+          done
+          exit $missing
+
+      # Only when the login or reads above failed: say which call was refused and
+      # what the GitHub token's subject was. Prints no secret value and no token.
+      - name: Diagnose a failed Infisical login
+        if: failure()
+        run: |
+          set -u
+          tok=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=${{ vars.INFISICAL_IDENTITY_ID }}" | jq -r .value)
+          echo "token subject: $(echo "$tok" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | jq -r .sub)"
+          out=$(curl -sS -o /tmp/login.json -w '%{http_code}' -X POST \
+            https://infisical.lumin8.tech/api/v1/auth/oidc-auth/login \
+            -H 'Content-Type: application/json' \
+            -d "{\"identityId\":\"${{ vars.INFISICAL_IDENTITY_ID }}\",\"jwt\":\"$tok\"}")
+          echo "login: HTTP $out $(jq -r '.message // empty' /tmp/login.json)"
+          if [ "$out" = "200" ]; then
+            at=$(jq -r .accessToken /tmp/login.json)
+            for p in /shared/az /apps/tcms; do
+              code=$(curl -sS -o /tmp/secrets.json -w '%{http_code}' -G \
+                https://infisical.lumin8.tech/api/v3/secrets/raw \
+                -H "Authorization: Bearer $at" \
+                --data-urlencode workspaceSlug=office-tools \
+                --data-urlencode environment=prod --data-urlencode secretPath=$p)
+              echo "read $p: HTTP $code $(jq -r '.message // empty' /tmp/secrets.json)"
+            done
+          fi
