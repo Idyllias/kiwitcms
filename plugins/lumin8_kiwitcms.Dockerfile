@@ -1,12 +1,18 @@
 # Kiwi TCMS + lumin8 overlays from plugins/ (lumin8_storage: Azure Blob Storage
-# for uploads). Build from the repository root:
+# for uploads; lumin8_auth: Microsoft 365 / Entra ID sign-in with invite-only
+# access). Build from the repository root:
 #
 #   docker build -f plugins/lumin8_kiwitcms.Dockerfile -t tcms .
 #
 # Only installs the overlays on top of the stock image; nothing upstream is changed.
-# With no KIWI_AZURE_STORAGE_* variables set the image behaves exactly like stock.
+# With no KIWI_AZURE_STORAGE_* variables and LUMIN8_AUTH_MODE unset (or off) the
+# image behaves exactly like stock.
 ARG KIWI_IMAGE=pub.kiwitcms.eu/kiwitcms/kiwitcms:latest
 FROM ${KIWI_IMAGE}
+
+# Marks this as a production build: lumin8_auth refuses to start with
+# LUMIN8_AUTH_MODE=dev (the fake local user) when this is set (FR-022).
+ENV LUMIN8_PRODUCTION_BUILD=1
 
 # The stock image already owns /venv as uid 1001 and runs as it, so install as
 # that user: no root step and no `chown -R /venv`, which would copy the whole venv

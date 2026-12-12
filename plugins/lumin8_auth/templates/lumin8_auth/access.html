@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% trans "Access" %}{% endblock %}
+
+{% block contents %}
+<div class="container-fluid container-cards-pf">
+  <h1>{% trans "Access" %}</h1>
+  <p>
+    <a class="btn btn-primary" href="{% url 'lumin8-auth-invite' %}">{% trans "Invite someone" %}</a>
+    <a class="btn btn-default" href="{% url 'lumin8-auth-bulk-invite' %}">{% trans "Invite existing accounts" %}</a>
+    <a class="btn btn-default" href="{% url 'lumin8-auth-service-account-new' %}">{% trans "New service account" %}</a>
+  </p>
+
+  <ul class="nav nav-tabs" role="tablist">
+    <li class="active"><a href="#people" data-toggle="tab" role="tab">{% trans "People" %}</a></li>
+    <li><a href="#invitations" data-toggle="tab" role="tab">{% trans "Invitations" %} ({{ pending_count }})</a></li>
+    <li><a href="#service-accounts" data-toggle="tab" role="tab">{% trans "Service accounts" %}</a></li>
+  </ul>
+  <div class="tab-content">
+    <div class="tab-pane active" id="people" role="tabpanel">
+      {% if people %}
+      <table class="table table-striped table-bordered">
+        <thead><tr>
+          <th>{% trans "User" %}</th><th>{% trans "Status" %}</th><th>{% trans "Groups" %}</th>
+          <th>{% trans "Last sign-in" %}</th><th>{% trans "Invited by" %}</th><th>{% trans "Last change" %}</th>
+        </tr></thead>
+        <tbody>
+        {% for p in people %}
+          <tr>
+            <td><a href="{% url 'lumin8-auth-person' p.pk %}">{{ p.username }}</a><br>{{ p.email }}</td>
+            <td>{% if not p.is_active %}{% trans "Removed" %}{% elif p.directorylink %}{% trans "Active" %}{% else %}{% trans "Not linked" %}{% endif %}</td>
+            <td>{% for g in p.groups.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+            <td>{{ p.directorylink.last_seen_at|default:"-" }}</td>
+            <td>{% if p.accessrecord.invited_by %}{{ p.accessrecord.invited_by.username }} {{ p.accessrecord.invited_at|date:"Y-m-d" }}{% else %}-{% endif %}</td>
+            <td>{% if p.accessrecord %}{{ p.accessrecord.access_changed_at|date:"Y-m-d H:i" }}{% if p.accessrecord.access_changed_by %} {{ p.accessrecord.access_changed_by.username }}{% endif %}{% else %}-{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="blank-slate-pf"><h2>{% trans "No people yet" %}</h2></div>
+      {% endif %}
+    </div>
+
+    <div class="tab-pane" id="invitations" role="tabpanel">
+      {% if invitations %}
+      <table class="table table-striped table-bordered">
+        <thead><tr>
+          <th>{% trans "Email" %}</th><th>{% trans "Kind" %}</th><th>{% trans "Status" %}</th>
+          <th>{% trans "Groups" %}</th><th>{% trans "Sent" %}</th><th>{% trans "Expires" %}</th><th></th>
+        </tr></thead>
+        <tbody>
+        {% for i in invitations %}
+          <tr>
+            <td>{{ i.email }}</td><td>{{ i.kind }}</td><td>{{ i.status }}</td>
+            <td>{% for g in i.groups.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+            <td>{{ i.sent_at|date:"Y-m-d" }}</td><td>{{ i.expires_at|date:"Y-m-d" }}</td>
+            <td>
+              {% if i.status == "pending" or i.status == "expired" %}
+              <form class="form-inline" method="POST" action="{% url 'lumin8-auth-invitation-resend' i.pk %}">{% csrf_token %}
+                <button class="btn btn-default btn-sm" type="submit">{% trans "Resend" %}</button></form>
+              {% endif %}
+              {% if i.status == "pending" %}
+              <form class="form-inline" method="POST" action="{% url 'lumin8-auth-invitation-cancel' i.pk %}">{% csrf_token %}
+                <button class="btn btn-default btn-sm" type="submit">{% trans "Cancel" %}</button></form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="blank-slate-pf">
+        <h2>{% trans "No pending invitations" %}</h2>
+        <div class="blank-slate-pf-main-action"><a class="btn btn-primary" href="{% url 'lumin8-auth-invite' %}">{% trans "Invite someone" %}</a></div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="tab-pane" id="service-accounts" role="tabpanel">
+      {% if service_accounts %}
+      <table class="table table-striped table-bordered">
+        <thead><tr>
+          <th>{% trans "Name" %}</th><th>{% trans "Status" %}</th><th>{% trans "Groups" %}</th><th>{% trans "Last used" %}</th>
+          <th>{% trans "Created by" %}</th><th>{% trans "Rotated" %}</th><th>{% trans "Expires" %}</th>
+        </tr></thead>
+        <tbody>
+        {% for row in service_accounts %}{% with a=row.account %}
+          <tr>
+            <td><a href="{% url 'lumin8-auth-service-account' a.pk %}">{{ a.user.username }}</a></td>
+            <td>{% if a.user.is_active %}{% trans "Active" %}{% else %}{% trans "Disabled" %}{% endif %}
+              {% if row.admin_rights %}<span class="label label-danger">{% trans "Has administrator rights" %}</span>{% endif %}</td>
+            <td>{% for g in a.user.groups.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+            <td>{{ a.last_used_at|default:"-" }}</td>
+            <td>{{ a.created_by.username|default:"-" }} {{ a.created_at|date:"Y-m-d" }}</td>
+            <td>{{ a.password_rotated_at|date:"Y-m-d" }}</td>
+            <td>{% if a.password_expires_at %}{{ a.password_expires_at|date:"Y-m-d" }}{% else %}{% trans "never" %}{% endif %}
+              {% if a.expired %}<span class="label label-danger">{% trans "Expired" %}</span>{% elif a.expiring_soon %}<span class="pficon pficon-warning-triangle-o" title="{% trans 'Expires within 14 days' %}">⚠</span>{% endif %}</td>
+          </tr>
+        {% endwith %}{% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="blank-slate-pf">
+        <h2>{% trans "No service accounts" %}</h2>
+        <div class="blank-slate-pf-main-action"><a class="btn btn-primary" href="{% url 'lumin8-auth-service-account-new' %}">{% trans "New service account" %}</a></div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+<script type="module" src="{% static 'lumin8_auth/js/access.js' %}"></script>
+{% endblock %}
