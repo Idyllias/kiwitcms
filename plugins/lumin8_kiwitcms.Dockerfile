@@ -8,7 +8,10 @@
 # With no KIWI_AZURE_STORAGE_* variables and LUMIN8_AUTH_MODE unset (or off) the
 # image behaves exactly like stock.
 ARG KIWI_IMAGE=pub.kiwitcms.eu/kiwitcms/kiwitcms:latest
+# checkov:skip=CKV_DOCKER_7:the base is a build argument; the deploy workflow tags every image with the git sha
 FROM ${KIWI_IMAGE}
+
+# checkov:skip=CKV_DOCKER_2:Azure Container Apps ignores HEALTHCHECK; probes belong to the Container App, not the image
 
 # Marks this as a production build: lumin8_auth refuses to start with
 # LUMIN8_AUTH_MODE=dev (the fake local user) when this is set (FR-022).
